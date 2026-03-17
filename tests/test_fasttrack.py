@@ -367,13 +367,11 @@ class TestGetMeetingDetail:
         assert len(result) == 1
         assert result.iloc[0]['track'] == '300'
 
-    def test_known_bug_retry_uses_undefined_variables(self, ft):
+    def test_retry_uses_self_url_and_seckey(self, ft):
         """
-        REGRESSION: Line 101 of fasttrack.py references undefined `baseUrl` and
-        `seckey` instead of `self.url` and `self.seckey`. This test documents the
-        bug: a NameError is raised when the retry path is hit.
-
-        Fix: replace `baseUrl + seckey` with `self.url + self.seckey`.
+        REGRESSION (fixed): the retry path in getMeetingDetail() must use
+        self.url and self.seckey, not undefined names baseUrl/seckey.
+        Verify that a transient error is retried successfully without NameError.
         """
         import urllib.error
 
@@ -389,8 +387,10 @@ class TestGetMeetingDetail:
         with patch('fasttrack.xmldict', side_effect=xmldict_fail_first), \
              patch('fasttrack.time.sleep'), \
              patch('fasttrack.tqdm', side_effect=lambda x, **kw: x):
-            with pytest.raises(NameError):
-                ft.getMeetingDetail('2021-01-01')
+            # Should not raise NameError; retry uses self.url + self.seckey
+            result = ft.getMeetingDetail('2021-01-01')
+        assert call_count == 2  # initial call + one retry
+        assert result.empty
 
 
 # ---------------------------------------------------------------------------

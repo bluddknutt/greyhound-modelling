@@ -51,7 +51,7 @@ def load(date_from='2017-12-01', date_to='2021-07-31', exclude_states=[], inlude
             month_dog_results.to_csv(filepath_dogs, index=False)
 
         # Combine monthly data
-        race_details = race_details.append(month_race_details, ignore_index=True)
-        dog_results = dog_results.append(month_dog_results, ignore_index=True)
+        race_details = pd.concat([race_details, month_race_details], ignore_index=True)
+        dog_results = pd.concat([dog_results, month_dog_results], ignore_index=True)
 
     return race_details, dog_results

@@ -245,21 +245,17 @@ class TestMonthlyIteration:
 class TestKnownIssues:
     def test_dataframe_append_deprecation(self):
         """
-        REGRESSION: fasttrack_dataset.py lines 54-55 use DataFrame.append(),
-        which was removed in pandas 2.0. This test will fail on pandas >= 2.0
-        and serves as a reminder to replace .append() with pd.concat().
-
-        Fix: replace `race_details.append(...)` with
-             `pd.concat([race_details, month_race_details], ignore_index=True)`
+        REGRESSION (fixed): fasttrack_dataset.py lines 54-55 previously used
+        DataFrame.append(), which was removed in pandas 2.0. Verify that the
+        source file now uses pd.concat() instead.
         """
-        import pandas as pd
-        version = tuple(int(x) for x in pd.__version__.split('.')[:2])
-        if version >= (2, 0):
-            pytest.xfail(
-                "DataFrame.append() was removed in pandas 2.0. "
-                "Replace with pd.concat() in fasttrack_dataset.py lines 54-55."
-            )
-        # On pandas < 2.0 the deprecation warning should still be present
-        with pytest.warns(FutureWarning):
-            df = pd.DataFrame({'a': [1]})
-            df.append(pd.DataFrame({'a': [2]}), ignore_index=True)
+        import inspect
+        import fasttrack_dataset
+        source = inspect.getsource(fasttrack_dataset.load)
+        assert '.append(' not in source, (
+            "fasttrack_dataset.load() must not use DataFrame.append(); "
+            "use pd.concat() instead."
+        )
+        assert 'pd.concat(' in source, (
+            "fasttrack_dataset.load() should use pd.concat() to combine DataFrames."
+        )
